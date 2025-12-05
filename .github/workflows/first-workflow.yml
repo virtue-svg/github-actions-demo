@@ -1,0 +1,39 @@
+name: First CI/CD Pipeline # 工作流名称
+# 触发条件：推送到 main/master 分支或手动触发
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch: # 允许手动触发
+
+jobs:
+  build-job:
+    runs-on: ubuntu-latest # 运行环境
+    steps:
+      - name: Run build script
+        run: echo "Hello, ${{ github.actor }}!" # 输出触发者用户名
+
+  test-job1:
+    needs: build-job # 依赖 build-job，顺序执行
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run test script
+        run: echo "This job tests something"
+
+  test-job2:
+    needs: build-job # 依赖 build-job，与 test-job1 并行
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run longer test script
+        run: |
+          echo "This job tests something, but takes more time than test-job1."
+          echo "After the echo commands complete, it runs the sleep command for 20 seconds"
+          echo "which simulates a test that runs 20 seconds longer than test-job1"
+          sleep 20
+
+  deploy-prod:
+    needs: [test-job1, test-job2] # 依赖两个测试作业
+    runs-on: ubuntu-latest
+    environment: production # 部署环境（默认无需额外配置）
+    steps:
+      - name: Deploy script
+        run: echo "This job deploys something from the ${{ github.ref_name }} branch." # 输出分支名
